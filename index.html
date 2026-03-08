@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JC Mahjong — Hand Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ─── Sidebar ─── -->
+<aside class="sidebar">
+  <div class="logo">JC<span>Mahjong</span></div>
+  <nav class="nav">
+    <div class="nav-item active" data-icon="📋" onclick="setNav(this)">Scoring Rules</div>
+    <div class="nav-item" data-icon="🏆" onclick="setNav(this)">My Winning Hands</div>
+  </nav>
+</aside>
+
+<!-- ─── Main ─── -->
+<main class="main">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <button class="gear-btn" onclick="openSettings()" aria-label="Settings">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="action-bar">
+    <button class="action-btn danger" onclick="deleteAll()">✕ Delete All</button>
+    <button class="action-btn primary" onclick="saveHand()">⬇ Save My Winning</button>
+    <button class="action-btn" onclick="showRuleThumb()">📖 Rule of Thumb</button>
+  </div>
+
+  <!-- Played / Open Tiles Row (above hand) -->
+  <div class="played-row-wrap" id="playedRowWrap">
+    <div class="played-row-label">Open — Played Sets</div>
+    <div class="played-row" id="playedRow"></div>
+  </div>
+  
+  <!-- Hand -->
+  <div class="section-label">Your 14-Tile Hand</div>
+  <div class="hand-area" id="handArea"></div>
+  
+  <!-- Bonus Tiles Row -->
+  <div class="bonus-area-wrap" id="bonusAreaWrap">
+    <div class="bonus-label-row">
+      <span class="bonus-tag">🌸 Bonus Tiles</span>
+      <span class="bonus-sublabel">Not part of the 14-tile hand · +1pt each</span>
+    </div>
+    <div class="bonus-hand-area" id="bonusHandArea">
+      <span class="bonus-empty-msg" id="bonusEmptyMsg">No bonus tiles added</span>
+    </div>
+  </div>
+  
+  <!-- Peng Suggestions -->
+  <div class="peng-area" id="pengArea"></div>
+  
+  <!-- Pick Winning Tile + Calculate -->
+  <div class="win-action-bar">
+    <div class="win-buttons">
+      <button class="action-btn win-btn" id="pickWinBtn" disabled onclick="startPickWinTile()">🎯 Pick Winning Tile</button>
+      <button class="action-btn win-btn calculate-btn" id="calculateBtn" disabled onclick="calculateScore()">⚡ Calculate</button>
+    </div>
+    <div class="calculate-result" id="calculateResult"></div>
+  </div>
+
+  <!-- Winning tile picker overlay panel -->
+  <div class="win-picker-panel" id="winPickerPanel" style="display:none">
+    <div class="win-picker-header">
+      <span class="win-picker-title">Choose the winning tile</span>
+      <span class="win-picker-close" onclick="closeWinPicker()">✕</span>
+    </div>
+    <div class="win-picker-body" id="winPickerBody"></div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Tile Picker -->
+  <div class="picker-section">
+    <div class="picker-label">萬 / Characters</div>
+    <div class="tile-group" id="grp-man"></div>
+
+    <div class="picker-label">筒 / Circles</div>
+    <div class="tile-group" id="grp-pin"></div>
+
+    <div class="picker-label">條 / Bamboo</div>
+    <div class="tile-group" id="grp-sou"></div>
+
+    <div class="picker-label">風 / Winds</div>
+    <div class="tile-group" id="grp-winds"></div>
+
+    <div class="picker-label">箭 / Dragons</div>
+    <div class="tile-group" id="grp-dragons"></div>
+
+    <div class="picker-label">花 / Flowers</div>
+    <div class="tile-group" id="grp-bonus"></div>
+  </div>
+
+</main>
+
+<!-- ─── Overlay ─── -->
+<div class="overlay" id="overlay" onclick="closeSettings()"></div>
+
+<!-- ─── Settings Panel ─── -->
+<div class="settings-panel" id="settingsPanel">
+  <div class="panel-header">
+    <div class="panel-title">Settings</div>
+    <div class="panel-close" onclick="closeSettings()">✕</div>
+  </div>
+  <div class="panel-body">
+
+    <!-- Theme -->
+    <div class="panel-section-title">Theme</div>
+    <div class="theme-options">
+      <div class="theme-box" onclick="setTheme('dark', this)">
+        <div class="theme-swatch" style="background: linear-gradient(135deg,#0e0e10,#18181c);"></div>
+        <span class="theme-name">Dark</span>
+        <span class="theme-check">✓</span>
+      </div>
+      <div class="theme-box active" onclick="setTheme('light', this)">
+        <div class="theme-swatch" style="background: linear-gradient(135deg,#f5f2eb,#edeae1);"></div>
+        <span class="theme-name">Light</span>
+        <span class="theme-check">✓</span>
+      </div>
+      <div class="theme-box" onclick="setTheme('warm', this)">
+        <div class="theme-swatch" style="background: linear-gradient(135deg,#1a1208,#231806); border: 1px solid #3d2e16;"></div>
+        <span class="theme-name">Warm</span>
+        <span class="theme-check">✓</span>
+      </div>
+    </div>
+
+    <!-- Size -->
+    <div class="panel-section-title">Size</div>
+    <div class="size-section">
+      <div class="size-label-row">
+        <span>Content Size</span>
+        <span class="size-val" id="sizeValLabel">100%</span>
+      </div>
+      <input type="range" id="sizeSlider" min="70" max="130" value="100" oninput="setSize(this.value)">
+    </div>
+
+    <hr class="panel-divider">
+
+    <!-- Game Settings -->
+    <div class="panel-section-title">Game Settings</div>
+    <div class="checkbox-list">
+      <label class="checkbox-item">
+        <input type="checkbox" id="noDirectional">
+        <span class="cb-text">No directional seat<br><small style="opacity:.6;font-size:.8em;">Removes East/South/West/North seat bonuses</small></span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" id="cantoneseRules">
+        <span class="cb-text">Cantonese rules<br><small style="opacity:.6;font-size:.8em;">Multiplying scoring rules</small></span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" id="japaneseRules">
+        <span class="cb-text">Japanese rules<br><small style="opacity:.6;font-size:.8em;">Japanese scoring</small></span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" id="sichuanRules">
+        <span class="cb-text">Sichuan rules<br><small style="opacity:.6;font-size:.8em;">Play to the last tile</small></span>
+      </label>
+      <label class="checkbox-item">
+        <input type="checkbox" id="taiwaneseRules">
+        <span class="cb-text">Taiwanese rules<br><small style="opacity:.6;font-size:.8em;">16 tiles</small></span>
+      </label>
+    </div>
+
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
