@@ -138,8 +138,10 @@ function getHandCounts() {
   return counts;                                                                // list of tiles and count its duplicates {"man_1": 3, "man_4": 1, "man_5": 1, "man_6": 1} 
 }
 
-function alreadyDeclaredKeys() {                                            // returns a set of tile that have already confirmed as peng or gang, avoid showing duplicate suggetions for second/third/fourth tile.
-  return new Set([...openSets, ...hiddenSets].map(s => s.tiles[0].key));    // spread the confirmed sets into an array. s.tiles[0].key. One set first tile. e.g. ['🀞', '🀗']. And turn that into a set {'🀞', '🀗'}
+function alreadyDeclaredIdenticalKeys() {                                            // returns a set of tile that have already confirmed as peng or gang, avoid showing duplicate suggetions for second/third/fourth tile.
+  return new Set([...openSets, ...hiddenSets]
+    .filter(s => s.type === "peng" || s.type === "gang")
+    .map(s => s.tiles[0].key));    // spread the confirmed sets into an array. s.tiles[0].key. One set first tile. e.g. ['🀞', '🀗']. And turn that into a set {'🀞', '🀗'}
 }
 
 function renderSuggestions() {
@@ -147,11 +149,11 @@ function renderSuggestions() {
   area.innerHTML = '';
 
   const counts = getHandCounts();                                                   // list of unique tiles in the hand with its counts e.g. {"man_1": 3, "man_4": 1, "man_5": 1, "man_6": 1} 
-  const declared = alreadyDeclaredKeys();                                           // list of first tile of the PENG and GANG sets, {'🀞', '🀗'} already confirmed
+  const declaredIdentical = alreadyDeclaredIdenticalKeys();                                           // list of first tile of the PENG and GANG sets, {'🀞', '🀗'} already confirmed
 
   // ── PENG / GANG suggestions ──
   Object.entries(counts).forEach(([key, count]) => {                                    // e.g. {"man_1": 3, "man_4": 1, "man_5": 1, "man_6": 1}, 
-    if (declared.has(key)) return;                                                      // is the confirmed list {'🀞', '🀗'} has the key in the counts array. Then leave
+    if (declaredIdentical.has(key)) return;                                                      // is the confirmed list {'🀞', '🀗'} has the key in the counts array. Then leave
     if (count < 3) return;                                                              // if the count of a key in the counts array is less than 3 then leave. Because it is not yet a PENG
   
     // ALREADY FILTERED - JUST PENGS OR GANGS
@@ -515,13 +517,13 @@ function updatePickerState() {
 
 // ─── Hand Evaluation (International Mahjong / MCR scoring) ───────────────────
 const HANDS = [
-  { name: '大四喜', pts: 88, check: h => checkDaSiXi(h)},                 // 东南西北刻杠         // 不计三风刻、圈风刻、门风刻、碰碰和
-  { name: '大三元', pts: 88, check: h => checkDaSanYuan(h)},              // 中发白刻杠           // 不计双箭刻、箭刻
-  { name: '绿一色', pts: 88, check: h => checkLvYiSe(h)},                 // 条(23468)发          // 不计混一色           // STILL NEED LOGIC FOR 7 PAIRS
-
+  { name: '大四喜 (Big Four Winds)', pts: 88, check: h => checkDaSiXi(h)},                // 东南西北刻杠         // 不计三风刻、圈风刻、门风刻、碰碰和
+  { name: '大三元 (Big Three Dragon', pts: 88, check: h => checkDaSanYuan(h)},            // 中发白刻杠           // 不计双箭刻、箭刻
+  { name: '绿一色 (All Green)', pts: 88, check: h => checkLvYiSe(h)},                     // 条(23468)发          // 不计混一色           // STILL NEED LOGIC FOR 7 PAIRS
+  { name: '九莲宝灯 (Nine Gates)', pts: 88, check: h => checkJiuLianBaoDeng(h)},
   // { name: 'Big Four Winds', pts: 88, check: h => checkBigFourWinds(h) },
   // { name: 'Big Three Dragons', pts: 88, check: h => checkBigThreeDragons(h) },
-  { name: 'All Green', pts: 88, check: h => checkAllGreen(h) },
+  // { name: 'All Green', pts: 88, check: h => checkAllGreen(h) },
   { name: 'Nine Gates', pts: 88, check: h => checkNineGates(h) },
   { name: 'Four Kongs', pts: 88, check: h => false },
   { name: 'Seven Shifted Pairs', pts: 88, check: h => checkSevenShiftedPairs(h) },
@@ -729,11 +731,12 @@ function checkOneVoidedSuit(hand) {
   const suitsPresent = new Set(nb.filter(t => t.group === 'man' || t.group === 'pin' || t.group === 'sou').map(t => t.group));
   return suitsPresent.size === 2;
 }
-function checkAllGreen(hand) {
-  const nb = getNonBonus(hand);
-  const greenEmojis = ['🀑', '🀒', '🀓', '🀕', '🀗', '🀅'];
-  return nb.every(t => greenEmojis.includes(t.emoji));
-}
+// function checkAllGreen(hand) {
+//   const nb = getNonBonus(hand);
+//   const greenEmojis = ['🀑', '🀒', '🀓', '🀕', '🀗', '🀅'];
+//   return nb.every(t => greenEmojis.includes(t.emoji));
+// }
+
 function checkAllPung(hand) {
   const nb = getNonBonus(hand);
   if (nb.length !== 14) return false;
