@@ -521,12 +521,13 @@ const HANDS = [
   { name: '大三元 (Big Three Dragon', pts: 88, check: h => checkDaSanYuan(h)},            // 中发白刻杠           // 不计双箭刻、箭刻
   { name: '绿一色 (All Green)', pts: 88, check: h => checkLvYiSe(h)},                     // 条(23468)发          // 不计混一色           // STILL NEED LOGIC FOR 7 PAIRS
   { name: '九莲宝灯 (Nine Gates)', pts: 88, check: h => checkJiuLianBaoDeng(h)},          // 同色1112345678999    // 不计清一色、门前清、不求人
-  { name: '四杠/十八罗汉 (Four Kongs)', pts: 88, check: h => checkSiGang(h)},             // aaaa bbbb cccc dddd 
+  { name: '四杠/十八罗汉 (Four Kongs)', pts: 88, check: h => checkSiGang(h)},             // 四缸                 // 不计碰碰和、单钓
+  { name: '连七对 (Seven Shifted Pairs', pts: 88, check: h => checkLianQiDui(h)},          // 同色7对 连着        // 不计清一色、七对、平和
   // { name: 'Big Four Winds', pts: 88, check: h => checkBigFourWinds(h) },
   // { name: 'Big Three Dragons', pts: 88, check: h => checkBigThreeDragons(h) },
   // { name: 'All Green', pts: 88, check: h => checkAllGreen(h) },
   // { name: 'Nine Gates', pts: 88, check: h => checkNineGates(h) },
-  { name: 'Four Kongs', pts: 88, check: h => false },          
+  // { name: 'Four Kongs', pts: 88, check: h => false },          
   { name: 'Seven Shifted Pairs', pts: 88, check: h => checkSevenShiftedPairs(h) },
   { name: 'Thirteen Orphans', pts: 88, check: h => checkThirteenOrphans(h) },
   { name: 'All Terminals', pts: 64, check: h => checkAllTerminals(h) },
@@ -618,7 +619,7 @@ function checkDaSiXi(h) {
   let totalSets = [...openSets, ...hiddenSets];
   let pengGangCounter = 0;
   let windsCounter = 0;
-  totalSets.forEach(set => { 
+  combineSets.forEach(set => { 
     const hasPeng = set.setTags.has("peng");
     const hasGang = set.setTags.has("gang");
     const hasWind = set.setTags.has("winds");
@@ -670,11 +671,11 @@ function checkSiGang(h) {
   }
 }
 
-// function checkSiGang(hand) {
-//   const allSets = [...openSets, ...hiddenSets];
-//   if ()
-//   return hand.length == 18;
-// }
+function checkLianQiDui(h) {
+  const totalSets = [...hiddenSets, ... openSets]
+  return false; 
+}
+
 
 
 function checkSevenPairs(hand) {
@@ -936,6 +937,7 @@ function markHandDirty() {
   winningTile = null; 
   pairSets = [];
   calcDirty = true;
+  combineSets = [];
   document.getElementById('calculateResult').innerHTML = '';
   closeWinPicker();
   updateWinButtons();
@@ -1327,6 +1329,7 @@ function tryExtractSetsOnly(tiles) {
 
 function calculateScore() {
   if (!winningTile) return;
+  combineSets = [...openSets, ...hiddenSets];
   const fp = handFingerprint();
   if (!calcDirty && fp === lastCalculated) return; // no changes, skip
 
