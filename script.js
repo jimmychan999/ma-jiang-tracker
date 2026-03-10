@@ -26,7 +26,7 @@ let hand = [];        // the remaining hidden core tiles
 let bonusHand = [];   // bonus/flower tiles
 let openSets = [];    // { tiles, type:'peng'|'gang' } — played open (above hand row)
 let hiddenSets = [];  // { tiles, type:'peng'|'gang' } — played hidden (right of hand)
-let pairTags = [];
+let pairSets = [];
 let combineSets = [];
 
 
@@ -520,12 +520,13 @@ const HANDS = [
   { name: '大四喜 (Big Four Winds)', pts: 88, check: h => checkDaSiXi(h)},                // 东南西北刻杠         // 不计三风刻、圈风刻、门风刻、碰碰和
   { name: '大三元 (Big Three Dragon', pts: 88, check: h => checkDaSanYuan(h)},            // 中发白刻杠           // 不计双箭刻、箭刻
   { name: '绿一色 (All Green)', pts: 88, check: h => checkLvYiSe(h)},                     // 条(23468)发          // 不计混一色           // STILL NEED LOGIC FOR 7 PAIRS
-  { name: '九莲宝灯 (Nine Gates)', pts: 88, check: h => checkJiuLianBaoDeng(h)},
+  { name: '九莲宝灯 (Nine Gates)', pts: 88, check: h => checkJiuLianBaoDeng(h)},          // 同色1112345678999    // 不计清一色、门前清、不求人
+  { name: '四杠/十八罗汉 (Four Kongs)', pts: 88, check: h => checkSiGang(h)},             // aaaa bbbb cccc dddd 
   // { name: 'Big Four Winds', pts: 88, check: h => checkBigFourWinds(h) },
   // { name: 'Big Three Dragons', pts: 88, check: h => checkBigThreeDragons(h) },
   // { name: 'All Green', pts: 88, check: h => checkAllGreen(h) },
-  { name: 'Nine Gates', pts: 88, check: h => checkNineGates(h) },
-  { name: 'Four Kongs', pts: 88, check: h => false },
+  // { name: 'Nine Gates', pts: 88, check: h => checkNineGates(h) },
+  { name: 'Four Kongs', pts: 88, check: h => false },          
   { name: 'Seven Shifted Pairs', pts: 88, check: h => checkSevenShiftedPairs(h) },
   { name: 'Thirteen Orphans', pts: 88, check: h => checkThirteenOrphans(h) },
   { name: 'All Terminals', pts: 64, check: h => checkAllTerminals(h) },
@@ -610,8 +611,10 @@ function getNonBonus(hand) { return hand.filter(t => t.group !== 'bonus'); }
 
 function countOccurrences(arr, val) { return arr.filter(x => x === val).length; }
 
+function isOnePair(pSet) { return pSet.length == 1; }
 
-function checkDaSiXi(hand) {
+
+function checkDaSiXi(h) {
   let totalSets = [...openSets, ...hiddenSets];
   let pengGangCounter = 0;
   let windsCounter = 0;
@@ -623,10 +626,10 @@ function checkDaSiXi(hand) {
     if (hasPeng) pengGangCounter++;
     else if (hasGang) pengGangCounter++;
   } );
-  return (pengGangCounter == 4 && windsCounter == 4)
+  return (pengGangCounter == 4 && windsCounter == 4 && isOnePair(pairSets))
 }
 
-function checkDaSanYuan(hand) {
+function checkDaSanYuan(h) {
   let totalSets = [...openSets, ...hiddenSets];
   let windsPengGangCounter = 0;
   totalSets.forEach(set => {
@@ -636,12 +639,42 @@ function checkDaSanYuan(hand) {
   return (windsPengGangCounter == 3);
 }
 
-function checkLvYiSe(hand) {
+function checkLvYiSe(h) {
   const greenEmojis = ['🀑', '🀒', '🀓', '🀕', '🀗', '🀅'];
-  return hand.every(t => greenEmojis.includes(t.emoji));
+
+  return h.every(t => greenEmojis.includes(t.emoji));
 }
 
+function checkJiuLianBaoDeng(h) {
+  const validGroups = ['man', 'pin', 'sou'];
+  if (!validGroups.includes(h[0].group)) return false;
+  if (openSets.length != 0 || hiddenSets != 0) return false;
+  const sameGroup = h.every(tile => tile.group == h[0].group)
+  if (!sameGroup) return false;
+  const winList = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9];
+  const numListSameGroup = h.map(tile => parseInt(tile.name));
+  const result = winList.every(num => {                 // result (false/true) if the .every function runs successfully or not
+    const index = numListSameGroup.indexOf(num);
+    if (index > -1) {                           // existing index in hand
+      numListSameGroup.splice(index, 1);
+      return true;                              // succeed, and loop the second element
+    }
+  })
+  return result;
+}
 
+function checkSiGang(h) {
+  const totalSets = [...hiddenSets, ...openSets];
+  if (totalSets.every(s => s.setTags.has('gang')) && totalSets.length == 4) {
+    return isOnePair(pairSets);
+  }
+}
+
+// function checkSiGang(hand) {
+//   const allSets = [...openSets, ...hiddenSets];
+//   if ()
+//   return hand.length == 18;
+// }
 
 
 function checkSevenPairs(hand) {
@@ -773,12 +806,12 @@ function checkLittleFourWinds(hand) {
   const pairWinds = Object.values(windCounts).filter(c => c === 2).length;
   return pungWinds === 3 && pairWinds >= 1;
 }
-function checkBigFourWinds(hand) {
-  const winds = hand.filter(t => t.group === 'winds');
-  const windCounts = {};
-  winds.forEach(t => { windCounts[t.name] = (windCounts[t.name] || 0) + 1; });
-  return Object.values(windCounts).filter(c => c >= 3).length === 4;
-}
+// function checkBigFourWinds(hand) {
+//   const winds = hand.filter(t => t.group === 'winds');
+//   const windCounts = {};
+//   winds.forEach(t => { windCounts[t.name] = (windCounts[t.name] || 0) + 1; });
+//   return Object.values(windCounts).filter(c => c >= 3).length === 4;
+// }
 function checkLittleThreeDragons(hand) {
   const dragons = hand.filter(t => t.group === 'dragons');
   const dc = {};
@@ -787,12 +820,12 @@ function checkLittleThreeDragons(hand) {
   const pairs = Object.values(dc).filter(c => c === 2).length;
   return pungs === 2 && pairs === 1;
 }
-function checkBigThreeDragons(hand) {
-  const dragons = hand.filter(t => t.group === 'dragons');
-  const dc = {};
-  dragons.forEach(t => { dc[t.name] = (dc[t.name] || 0) + 1; });
-  return Object.values(dc).filter(c => c >= 3).length === 3;
-}
+// function checkBigThreeDragons(hand) {
+//   const dragons = hand.filter(t => t.group === 'dragons');
+//   const dc = {};
+//   dragons.forEach(t => { dc[t.name] = (dc[t.name] || 0) + 1; });
+//   return Object.values(dc).filter(c => c >= 3).length === 3;
+// }
 function checkTwoDragonPungs(hand) {
   const dragons = hand.filter(t => t.group === 'dragons');
   const dc = {};
@@ -901,7 +934,7 @@ function markHandDirty() {
   // Called whenever hand changes — clears result and resets winning tile
   const prev = winningTile;                                                         // { tile, handIndex}
   winningTile = null; 
-  pairTags = [];
+  pairSets = [];
   calcDirty = true;
   document.getElementById('calculateResult').innerHTML = '';
   closeWinPicker();
@@ -1034,14 +1067,21 @@ function selectWinTile(tile, section, sectionIndex, tileIndex, el) {
   };
 
   // GENERATE TAG FOR THE PAIR
-  pairTags = []           // emptying the pairTags everytime we select
+  pairSets = []           // emptying the pairSets everytime we select
   const counts = {};
   hand.forEach(t => {counts[t.key] = (counts[t.key] || 0) + 1;});       // if counts[t.key] doesnt exist set equals 0, if it exsits use the existing one. AND BOTH ADD 1 for the counting
-  const pairKey = Object.keys(counts).find(k => counts[k] === 2);
-  if (pairKey) {
-    const pairTiles = hand.filter(t => t.key === pairKey);
-    pairTags = generateSetTags(pairTiles, 'pair');
+  if (hand.length == 2 && Object.keys(counts).length == 1) {
+    // pairSets.push({tiles: hand, type: "pair", setTags: generateSetTags(hand, "pair")});
+    const objPair = {tiles: hand, type: "pair", setTags: generateSetTags(hand, "pair")}
+    pairSets.push(objPair);
   }
+
+
+  // const pairKey = Object.keys(counts).find(k => counts[k] === 2);
+  // if (pairKey) {
+  //   const pairTiles = hand.filter(t => t.key === pairKey);
+  //   pairSets = generateSetTags(pairTiles, 'pair');
+  // }
 
   calcDirty = true;
   document.getElementById('calculateResult').innerHTML = '';
