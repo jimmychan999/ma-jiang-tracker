@@ -19,6 +19,7 @@ const TILE_NAMES = {
   bonus: ['Mei', 'Lan', 'Zhu', 'Ju', 'Spring', 'Summer', 'Autumn', 'Winter']
 };
 
+
 // Track how many of each tile are in hand (max 4 per tile, except bonus=1)
 const tileCounts = {};
 const MAX_HAND = 14;
@@ -271,7 +272,7 @@ function generateSetTags(tiles, type) {             // (tiles, type)->      ([{t
   const nums = tiles.map(t => parseInt(t.name)).filter(n => !isNaN(n)).join('');   // peng->[3,3,3] gang->5555, chow->234 
   const group = tiles[0].group;
 
-  tags.add(type);     // "peng" "gang" "chow"
+  tags.add(type);     // "peng" "gang" "chow" "pair"
   tags.add(nums);     // "333" "5555" "567"
   tags.add(group);    // "man" "pin" "sou" "dragons" "winds"
   return tags;
@@ -523,13 +524,14 @@ const HANDS = [
   { name: '九莲宝灯 (Nine Gates)', pts: 88, check: h => checkJiuLianBaoDeng(h)},          // 同色1112345678999    // 不计清一色、门前清、不求人
   { name: '四杠/十八罗汉 (Four Kongs)', pts: 88, check: h => checkSiGang(h)},             // 四缸                 // 不计碰碰和、单钓
   { name: '连七对 (Seven Shifted Pairs', pts: 88, check: h => checkLianQiDui(h)},          // 同色7对 连着        // 不计清一色、七对、平和
+  { name: '十三幺 (Thirteen Orphans)', pts: 88, check: h => checkShiSanYao(h)},           // 三色19+东南西北中发白 // 不计五门齐、门前清、不求人、单钓
   // { name: 'Big Four Winds', pts: 88, check: h => checkBigFourWinds(h) },
   // { name: 'Big Three Dragons', pts: 88, check: h => checkBigThreeDragons(h) },
   // { name: 'All Green', pts: 88, check: h => checkAllGreen(h) },
   // { name: 'Nine Gates', pts: 88, check: h => checkNineGates(h) },
   // { name: 'Four Kongs', pts: 88, check: h => false },          
-  { name: 'Seven Shifted Pairs', pts: 88, check: h => checkSevenShiftedPairs(h) },
-  { name: 'Thirteen Orphans', pts: 88, check: h => checkThirteenOrphans(h) },
+  // { name: 'Seven Shifted Pairs', pts: 88, check: h => checkSevenShiftedPairs(h) },
+  // { name: 'Thirteen Orphans', pts: 88, check: h => checkThirteenOrphans(h) },
   { name: 'All Terminals', pts: 64, check: h => checkAllTerminals(h) },
   { name: 'Little Four Winds', pts: 64, check: h => checkLittleFourWinds(h) },
   { name: 'Little Three Dragons', pts: 64, check: h => checkLittleThreeDragons(h) },
@@ -616,7 +618,7 @@ function isOnePair(pSet) { return pSet.length == 1; }
 
 
 function checkDaSiXi(h) {
-  let totalSets = [...openSets, ...hiddenSets];
+  // let totalSets = [...openSets, ...hiddenSets];
   let pengGangCounter = 0;
   let windsCounter = 0;
   combineSets.forEach(set => { 
@@ -631,9 +633,9 @@ function checkDaSiXi(h) {
 }
 
 function checkDaSanYuan(h) {
-  let totalSets = [...openSets, ...hiddenSets];
+  // let totalSets = [...openSets, ...hiddenSets];
   let windsPengGangCounter = 0;
-  totalSets.forEach(set => {
+  combineSets.forEach(set => {
     const hasWindPengGang = set.setTags.has("dragons") && (set.setTags.has('peng') || set.setTags.has('gang'));
     if (hasWindPengGang) windsPengGangCounter++;
   })
@@ -665,18 +667,34 @@ function checkJiuLianBaoDeng(h) {
 }
 
 function checkSiGang(h) {
-  const totalSets = [...hiddenSets, ...openSets];
-  if (totalSets.every(s => s.setTags.has('gang')) && totalSets.length == 4) {
+  // const combineSets = [...hiddenSets, ...openSets];
+  if (combineSets.every(s => s.setTags.has('gang')) && combineSets.length == 4) {
     return isOnePair(pairSets);
   }
 }
 
 function checkLianQiDui(h) {
-  const totalSets = [...hiddenSets, ... openSets]
-  return false; 
+  // const totalSets = [...hiddenSets, ... openSets];
+  if (pairSets.length !== 7 ) return false;
+  const groups = pairSets.map(p => p.tiles[0].group);
+  const sameGroup = new Set(groups).size === 1;
+  if (!sameGroup) return false;
+  // check straight 7 numbers
+  const nums = pairSets
+    .map(p => parseInt(p.tiles[0].name))
+    .sort((a, b) => a - b);
+  return nums.every((n, index) => index === 0 || n === nums[index - 1] + 1);
 }
 
-
+function checkShiSanYao(hand) {
+  const requiredTilesNames = ['1m', '9m', '1p', '9p', '1s', '9s', 'East', 'South', 'West', 'North', 'Zhong', 'Fa', 'Bai'];
+  const requiredNameSet = new Set(requiredTilesNames);
+  const handArrayNames = hand.map(x => x.name);
+  const handNamesSet = new Set(handArrayNames);
+  if (requiredTilesNames.every(tileName => hand.some(t => t.name == tileName))) {
+    if (requiredNameSet.size === handNamesSet.size) return true
+  }
+}
 
 function checkSevenPairs(hand) {
   const nb = getNonBonus(hand);
@@ -686,41 +704,43 @@ function checkSevenPairs(hand) {
   if (unique.length !== 7) return false;
   return unique.every(k => countOccurrences(keys, k) === 2);
 }
-function checkSevenShiftedPairs(hand) {
-  const nb = getNonBonus(hand);
-  if (nb.length !== 14) return false;
-  const groups = ['man', 'pin', 'sou'];
-  for (const g of groups) {
-    const nums = getTileNums(nb, g).sort((a, b) => a - b);
-    if (nums.length !== 14) continue;
-    const pairs = [];
-    for (let i = 1; i <= 7; i++) pairs.push([i, i + 1]);
-    // simplified: check 7 consecutive pairs
-    const pairNums = [];
-    for (let i = 0; i < nums.length; i += 2) {
-      if (nums[i] !== nums[i + 1]) break;
-      pairNums.push(nums[i]);
-    }
-    if (pairNums.length === 7) {
-      let consecutive = true;
-      for (let i = 1; i < pairNums.length; i++) {
-        if (pairNums[i] !== pairNums[i - 1] + 1) { consecutive = false; break; }
-      }
-      if (consecutive) return true;
-    }
-  }
-  return false;
-}
-function checkThirteenOrphans(hand) {
-  const nb = getNonBonus(hand);
-  if (nb.length !== 14) return false;
-  const required = ['1m', '9m', '1p', '9p', '1s', '9s', 'East', 'South', 'West', 'North', 'Zhong', 'Fa', 'Bai'];
-  const names = nb.map(t => t.name);
-  const uniqueRequired = required.filter(r => names.includes(r));
-  if (uniqueRequired.length !== 13) return false;
-  // one must appear twice
-  return required.some(r => names.filter(n => n === r).length >= 2);
-}
+
+
+// function checkSevenShiftedPairs(hand) {
+//   const nb = getNonBonus(hand);
+//   if (nb.length !== 14) return false;
+//   const groups = ['man', 'pin', 'sou'];
+//   for (const g of groups) {
+//     const nums = getTileNums(nb, g).sort((a, b) => a - b);
+//     if (nums.length !== 14) continue;
+//     const pairs = [];
+//     for (let i = 1; i <= 7; i++) pairs.push([i, i + 1]);
+//     // simplified: check 7 consecutive pairs
+//     const pairNums = [];
+//     for (let i = 0; i < nums.length; i += 2) {
+//       if (nums[i] !== nums[i + 1]) break;
+//       pairNums.push(nums[i]);
+//     }
+//     if (pairNums.length === 7) {
+//       let consecutive = true;
+//       for (let i = 1; i < pairNums.length; i++) {
+//         if (pairNums[i] !== pairNums[i - 1] + 1) { consecutive = false; break; }
+//       }
+//       if (consecutive) return true;
+//     }
+//   }
+//   return false;
+// }
+// function checkThirteenOrphans(hand) {
+//   const nb = getNonBonus(hand);
+//   if (nb.length !== 14) return false;
+//   const required = ['1m', '9m', '1p', '9p', '1s', '9s', 'East', 'South', 'West', 'North', 'Zhong', 'Fa', 'Bai'];
+//   const names = nb.map(t => t.name);
+//   const uniqueRequired = required.filter(r => names.includes(r));
+//   if (uniqueRequired.length !== 13) return false;
+//   // one must appear twice
+//   return required.some(r => names.filter(n => n === r).length >= 2);
+// }
 function checkAllHonors(hand) {
   const nb = getNonBonus(hand);
   return nb.every(t => t.group === 'winds' || t.group === 'dragons');
@@ -1076,6 +1096,27 @@ function selectWinTile(tile, section, sectionIndex, tileIndex, el) {
     // pairSets.push({tiles: hand, type: "pair", setTags: generateSetTags(hand, "pair")});
     const objPair = {tiles: hand, type: "pair", setTags: generateSetTags(hand, "pair")}
     pairSets.push(objPair);
+
+    // if the hand is 14 and every counts are divisiable by 2 (2 or 4 counts) >>>> 2 counts make 1 obj, 4 counts make 2 objs. 
+  } 
+  else if (hand.length == 14 && Object.values(counts).every(count => count % 2 == 0)) {
+    Object.entries(counts).forEach(([key, value]) => {
+      const pairCount = value/2;                              // 2 or 4
+      const matchingTiles = hand.filter(t => t.key == key);   // 4 or 2 tiles 
+      const pairTiles = matchingTiles.slice(0, 2);
+      const pairObj = {tiles: pairTiles, type: "pair", setTags: generateSetTags(pairTiles, "pair")}
+      pairSets.push(pairObj);
+      if (pairCount == 2) {
+        pairSets.push(pairObj);
+      }
+      // const samePairCount = Math.floor(value/2);            // 1 pair returns 1, 2 pair returns 2
+      // const handKeyTile = hand.find(t => hand[t].key == key);
+      // const handPairTiles = [handKeyTile, handKeyTile];
+      // for (let i = 0; i < value/2; i++) {
+      //   const objPair = {tiles: handPairTiles, type: "pair", setTags: generateSetTags(handPairTiles, "pair")};
+      //   pairSets.push(objPair);
+      // }
+    }) 
   }
 
 
@@ -1329,6 +1370,7 @@ function tryExtractSetsOnly(tiles) {
 
 function calculateScore() {
   if (!winningTile) return;
+  combineSets = [];
   combineSets = [...openSets, ...hiddenSets];
   const fp = handFingerprint();
   if (!calcDirty && fp === lastCalculated) return; // no changes, skip
