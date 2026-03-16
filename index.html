@@ -37,16 +37,6 @@
     <button class="action-btn" onclick="showRuleThumb()">📖 Rule of Thumb</button>
   </div>
 
-  <!-- Played / Open Tiles Row (above hand) -->
-  <div class="played-row-wrap" id="playedRowWrap">
-    <div class="played-row-label">Open — Played Sets</div>
-    <div class="played-row" id="playedRow"></div>
-  </div>
-  
-  <!-- Hand -->
-  <div class="section-label">Hidden Hand</div>
-  <div class="hand-area" id="handArea"></div>
-  
   <!-- Bonus Tiles Row -->
   <div class="bonus-area-wrap" id="bonusAreaWrap">
     <div class="bonus-label-row">
@@ -57,19 +47,55 @@
       <span class="bonus-empty-msg" id="bonusEmptyMsg">No bonus tiles added</span>
     </div>
   </div>
+
+  <!-- Played / Open Tiles Row (above hand) -->
+  <div class="played-row-wrap" id="playedRowWrap">
+    <div class="played-row-label">Open — Played Sets</div>
+    <div class="played-row" id="playedRow"></div>
+  </div>
+  
+  <!-- Hand -->
+  <div class="section-label">Hidden Hand</div>
+  <div class="hand-area" id="handArea"></div>
   
   <!-- Peng Suggestions -->
   <div class="peng-area" id="pengArea"></div>
   
-  <!-- Pick Winning Tile + Calculate -->
+  <!-- Win Method Buttons + Special Conditions -->
   <div class="win-action-bar">
-    <div class="win-buttons">
-      <button class="action-btn win-btn" id="pickWinBtn" disabled onclick="startPickWinTile()">🎯 Pick Winning Tile</button>
+ 
+    <!-- Left: Eat / Draw / Rob a Kong -->
+    <div class="win-left">
+      <div class="win-method-buttons" id="winMethodButtons">
+        <button class="action-btn win-method-btn" id="btnEat"    onclick="selectWinMethod('eat')"    disabled>上 Eat</button>
+        <button class="action-btn win-method-btn" id="btnDraw"   onclick="selectWinMethod('draw')"   disabled>摸 Draw</button>
+        <button class="action-btn win-method-btn" id="btnRob"    onclick="selectWinMethod('rob')"    disabled>抢 Rob a Kong</button>
+      </div>
       <button class="action-btn win-btn calculate-btn" id="calculateBtn" disabled onclick="calculateScore()">⚡ Calculate</button>
     </div>
+ 
+    <!-- Middle: result -->
     <div class="calculate-result" id="calculateResult"></div>
+ 
+    <!-- Right: Special condition toggles -->
+    <div class="special-conditions" id="specialConditions">
+      <button class="special-btn" id="sc-tianhu"   onclick="toggleSpecial(this)">天胡</button>
+      <button class="special-btn" id="sc-dihu"     onclick="toggleSpecial(this)">地胡</button>
+      <button class="special-btn" id="sc-haidilao" onclick="toggleSpecial(this)">海底捞月</button>
+      <button class="special-btn" id="sc-miaoshou" onclick="toggleSpecial(this)">妙手回春</button>
+      <button class="special-btn" id="sc-juzhang"  onclick="toggleSpecial(this)">绝张</button>
+      <button class="special-btn" id="sc-gangshang" onclick="toggleSpecial(this)">杠上开花</button>
+    </div>
+ 
   </div>
-
+ 
+  <!-- Focus overlay — shown when a win method is active and awaiting tile pick -->
+  <div class="win-focus-overlay" id="winFocusOverlay" onclick="cancelWinMethod()"></div>
+  <div class="win-focus-instruction" id="winFocusInstruction" style="display:none">
+    <span id="winFocusText">Pick the winning tile</span>
+    <span class="win-focus-cancel" onclick="cancelWinMethod()">✕ cancel</span>
+  </div>
+ 
   <!-- Winning tile picker overlay panel -->
   <div class="win-picker-panel" id="winPickerPanel" style="display:none">
     <div class="win-picker-header">
